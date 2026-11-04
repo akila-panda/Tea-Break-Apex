@@ -256,6 +256,36 @@ h1{margin:0;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.01em;
 .theme button[aria-pressed="true"]{background:var(--red);color:#fff}
 .theme button:focus-visible{outline:3px solid #fff;outline-offset:1px}
 @media (max-width:370px){.theme button{width:32px}.right{gap:8px}}
+
+/* ---------- Section tabs ---------- */
+.modnav{display:flex;gap:4px;margin:0 0 18px;padding:4px;background:var(--tint);border-radius:14px}
+.modnav button{flex:1;min-height:44px;padding:6px 8px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:1.05rem;line-height:1.05;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.modnav button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+body[data-mod="clean"] .odo{visibility:hidden}
+body[data-mod="clean"] .tach{display:none}
+
+/* ---------- Cleanings Da Savana ---------- */
+.cl-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.cl-h h2{margin:0;font-weight:800;font-size:1.4rem;letter-spacing:.02em;text-transform:uppercase}
+.cl-h span{color:var(--muted);font-weight:600;white-space:nowrap}
+.cl-bulk{display:flex;gap:8px;margin:0 0 10px}
+.cl-gen{display:block;width:100%;height:60px;margin:16px 0 0;font-size:1.4rem}
+.cl-duty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.duty{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 10px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;overflow:hidden}
+.duty::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--line)}
+.duty.has::before{background:var(--red)}
+.duty .k{font-weight:700;font-size:.95rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.duty .av{width:68px;height:68px;font-size:1.9rem}
+.duty .nm{font-weight:800;font-size:2rem;line-height:1;overflow-wrap:anywhere}
+.duty .empty{color:var(--muted);padding:22px 0}
+.hist{width:100%;border-collapse:collapse}
+.hist th,.hist td{text-align:left;padding:10px 16px;border-bottom:1px dashed var(--line)}
+.hist tr:last-child td{border-bottom:0}
+.hist th{font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hist td{font-weight:600}
+.hist td:first-child{color:var(--muted);font-weight:500;white-space:nowrap}
+.cl-more{display:block;margin:4px 16px 16px}
+@media (max-width:420px){.duty .nm{font-size:1.6rem}.duty .av{width:56px;height:56px;font-size:1.6rem}.hist th,.hist td{padding:9px 10px}}
 </style>
 <script>
 (function(){
@@ -292,6 +322,13 @@ h1{margin:0;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.01em;
 </header>
 
 <div class="wrap">
+
+  <nav class="modnav disp" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-mod="tea" aria-selected="true">Tea Break</button>
+    <button type="button" role="tab" data-mod="clean" aria-selected="false">Cleanings Da Savana</button>
+  </nav>
+
+  <div id="tea">
 
   <!-- Screen 1: pick who you are -->
   <section id="pick">
@@ -342,6 +379,9 @@ h1{margin:0;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.01em;
       <p class="waiting" id="waiting"></p>
     </section>
   </section>
+  </div>
+
+  <div id="clean" hidden></div>
 
 </div>
 
@@ -870,5 +910,6 @@ h1{margin:0;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.01em;
   });
 })();
 </script>
+<script src="cleanings.js"></script>
 </body>
 </html>
