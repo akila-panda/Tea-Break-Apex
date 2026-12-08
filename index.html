@@ -286,6 +286,27 @@ body[data-mod="clean"] .tach{display:none}
 .hist td:first-child{color:var(--muted);font-weight:500;white-space:nowrap}
 .cl-more{display:block;margin:4px 16px 16px}
 @media (max-width:420px){.duty .nm{font-size:1.6rem}.duty .av{width:56px;height:56px;font-size:1.6rem}.hist th,.hist td{padding:9px 10px}}
+
+/* ---------- Kitchen display (#kitchen) ---------- */
+body.kitchen .modnav,body.kitchen #app > :not(.ticket),body.kitchen .ticket .actions,body.kitchen #note{display:none!important}
+body.kitchen .wrap{max-width:760px}
+body.kitchen .ticket{margin-top:0}
+body.kitchen .ln .q{font-size:3rem}
+body.kitchen .ln .d{font-size:2.1rem}
+body.kitchen .pill{height:36px;font-size:1.15rem}
+body.kitchen .ln{align-items:flex-start}
+body.kitchen .ln .d{flex:1}
+.ks{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--tint);font-family:"Barlow",system-ui,sans-serif}
+.ks.low,.ks.high{background:var(--red-soft)}
+.ks .kq{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:800;font-size:2.4rem;line-height:1;min-width:1.2ch}
+.ks .kx{font-size:1.4rem;color:var(--muted)}
+.kspoons{display:flex;gap:4px;min-width:52px;color:var(--red)}
+.ks.none .kspoons{color:var(--muted)}
+.spoon{width:22px;height:44px;fill:currentColor}
+.ks.none .spoon ellipse,.ks.none .spoon rect{fill:none;stroke:currentColor;stroke-width:2}
+.spoon line{stroke:var(--red);stroke-width:3.5;stroke-linecap:round}
+.ks .kt{font-weight:700;font-size:1.5rem;line-height:1.1;color:var(--ink)}
+.ks .kt small{display:block;font-weight:500;font-size:1.1rem;color:var(--muted);margin-top:3px}
 </style>
 <script>
 (function(){
@@ -409,6 +430,12 @@ body[data-mod="clean"] .tach{display:none}
   var me = null;          // person id
   var target = '';        // '' = me, otherwise a guest name
   var day = today();
+  // Kitchen display: #kitchen shows only the live order, no picker, no editing
+  var KITCHEN = location.hash === '#kitchen';
+  if(KITCHEN){
+    document.body.classList.add('kitchen');
+    $('pick').hidden = true; $('app').hidden = false;
+  }
 
   function today(){
     var t = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
@@ -664,10 +691,23 @@ body[data-mod="clean"] .tach{display:none}
   }
 
   var LEVELS = [
-    {id:'none', label:'None', text:'no sugar',   full:0},
-    {id:'low',  label:'Low',  text:'low sugar',  full:1},
-    {id:'high', label:'High', text:'high sugar', full:2}
+    {id:'none', label:KITCHEN ? 'No sugar' : 'None', text:'no sugar',   full:0, si:'\u0dc3\u0dd3\u0db1\u0dd2 \u0db1\u0dd0\u0dad\u0dd2\u0dc0',       en:'No sugar'},
+    {id:'low',  label:KITCHEN ? '1 spoon'  : 'Low',  text:'low sugar',  full:1, si:'\u0dc3\u0dd3\u0db1\u0dd2 \u0dc4\u0dd0\u0db3\u0dd2 1\u0d9a\u0dca', en:'1 spoon sugar'},
+    {id:'high', label:KITCHEN ? '2 spoons' : 'High', text:'high sugar', full:2, si:'\u0dc3\u0dd3\u0db1\u0dd2 \u0dc4\u0dd0\u0db3\u0dd2 2\u0d9a\u0dca', en:'2 spoons sugar'}
   ];
+  // Kitchen view: one big row per sugar level, with spoons drawn and words in English + Sinhala
+  function spoon(crossed){
+    return '<svg class="spoon" viewBox="0 0 24 48" aria-hidden="true"><ellipse cx="12" cy="11" rx="8" ry="10"/><rect x="10" y="19" width="4" height="27" rx="2"/>' +
+      (crossed ? '<line x1="2" y1="46" x2="22" y2="2"/>' : '') + '</svg>';
+  }
+  function kitchenRows(s){
+    var c = split(s);
+    return LEVELS.filter(function(l){ return c[l.id] > 0; }).map(function(l){
+      var sp = l.full ? new Array(l.full + 1).join(spoon(false)) : spoon(true);
+      return '<div class="ks '+l.id+'"><b class="kq">'+c[l.id]+'</b><span class="kx">\u00d7</span>' +
+        '<span class="kspoons">'+sp+'</span><span class="kt">'+l.en+'<small>'+l.si+'</small></span></div>';
+    }).join('');
+  }
   function split(s){ return {none:s.n - s.hi - s.lo, low:s.lo, high:s.hi}; }
   function cubes(full){
     return '<span class="cb" aria-hidden="true"><i'+(full > 0 ? ' class="f"' : '')+'></i><i'+(full > 1 ? ' class="f"' : '')+'></i></span>';
@@ -732,7 +772,7 @@ body[data-mod="clean"] .tach{display:none}
       any = true;
       var row = document.createElement('div');
       row.className = 'ln disp';
-      row.innerHTML = '<div class="q">'+s.n+'</div><div class="d">'+d.name+'<div class="pills">'+pills(s, false, true)+'</div></div>';
+      row.innerHTML = '<div class="q">'+s.n+'</div><div class="d">'+d.name+(KITCHEN ? kitchenRows(s) : '<div class="pills">'+pills(s, false, true)+'</div>')+'</div>';
       wrap.appendChild(row);
     });
     if(any) box.appendChild(wrap);
@@ -792,6 +832,10 @@ body[data-mod="clean"] .tach{display:none}
     });
     if(!armed) $('reset').textContent = target ? 'Remove guest' : 'Clear';
     $('reset').disabled = !target && cups(d) === 0;
+    renderTicket();
+  }
+
+  function renderTicket(){
     var t = teamTotals(), total = cups(t);
     var any = renderLines(t);
     $('tcount').textContent = any ? total + (total === 1 ? ' cup' : ' cups') : '';
@@ -803,7 +847,8 @@ body[data-mod="clean"] .tach{display:none}
     var total = cups(teamTotals());
     $('total').textContent = total;
     for(var i=0;i<SEGS;i++) segs[i].classList.toggle('on', i < total);
-    if(me !== null && person(me)) renderApp();
+    if(KITCHEN) renderTicket();
+    else if(me !== null && person(me)) renderApp();
     else renderPeople();
   }
 
@@ -903,7 +948,7 @@ body[data-mod="clean"] .tach{display:none}
   fetchPeople().then(function(){
     var saved = null;
     try{ saved = parseInt(localStorage.getItem(ME_KEY), 10); }catch(e){}
-    return fetchOrders().then(function(){ if(saved && person(saved)) choose(saved); });
+    return fetchOrders().then(function(){ if(!KITCHEN && saved && person(saved)) choose(saved); });
   }).then(subscribe).catch(function(){
     $('people').innerHTML = '<div class="msg">Can’t reach the team database. Check your connection and refresh.</div>';
     setLive(false);
