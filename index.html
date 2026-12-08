@@ -6,7 +6,7 @@
 <title>Tea break order · Garage Apex</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Noto+Sans+Sinhala:wght@700;800&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{
@@ -306,7 +306,9 @@ body.kitchen .ln .d{flex:1}
 .ks.none .spoon ellipse,.ks.none .spoon rect{fill:none;stroke:currentColor;stroke-width:2}
 .spoon line{stroke:var(--red);stroke-width:3.5;stroke-linecap:round}
 .ks .kt{font-weight:700;font-size:1.5rem;line-height:1.1;color:var(--ink)}
-.ks .kt small{display:block;font-weight:500;font-size:1.1rem;color:var(--muted);margin-top:3px}
+.ks .kt small{display:block;font-weight:500;font-size:1rem;color:var(--muted);margin-top:4px}
+.ks .si{display:block;font-family:"Noto Sans Sinhala","Iskoola Pota",system-ui,sans-serif;font-weight:800;font-size:1.9rem;line-height:1.25}
+.ks.low .si,.ks.high .si{color:var(--red)}
 </style>
 <script>
 (function(){
@@ -705,7 +707,7 @@ body.kitchen .ln .d{flex:1}
     return LEVELS.filter(function(l){ return c[l.id] > 0; }).map(function(l){
       var sp = l.full ? new Array(l.full + 1).join(spoon(false)) : spoon(true);
       return '<div class="ks '+l.id+'"><b class="kq">'+c[l.id]+'</b><span class="kx">\u00d7</span>' +
-        '<span class="kspoons">'+sp+'</span><span class="kt">'+l.en+'<small>'+l.si+'</small></span></div>';
+        '<span class="kspoons">'+sp+'</span><span class="kt"><span class="si" lang="si">'+l.si+'</span><small>'+l.en+'</small></span></div>';
     }).join('');
   }
   function split(s){ return {none:s.n - s.hi - s.lo, low:s.lo, high:s.hi}; }
