@@ -214,6 +214,7 @@ h1{margin:0;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.01em;
 .rp .rn{font-weight:700;font-size:1.2rem;line-height:1.1}
 .rp .rn em{font-style:normal;font-weight:500;font-family:"Barlow",system-ui,sans-serif;font-size:.85rem;color:var(--muted);margin-left:4px}
 .rp .rd{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.95rem;color:var(--ink);margin-top:4px}
+.rp .tm{font-size:.8rem;color:var(--muted);margin-top:1px}
 .rp .rc{font-weight:800;font-size:1.5rem;color:var(--red);font-variant-numeric:tabular-nums}
 .rp.guest .av{background:transparent;color:var(--muted);border:1.5px dashed var(--line)}
 .waiting{padding:4px 16px 16px;color:var(--muted);font-size:.92rem}
@@ -504,7 +505,13 @@ body.kitchen .ln .d{flex:1}
   /* ---------- talking to Supabase ---------- */
   var timers = {};
   function queueSave(pid, g){
-    var k = key(pid, g);
+    var k = key(pid, g), r = rows[k];
+    // placed = when the order first got a cup; cleared orders lose it, re-orders get a new one
+    if(r){
+      var now = new Date().toISOString();
+      r.placed_at = cups(r.drinks) ? (r.placed_at || now) : null;
+      r.updated_at = now;
+    }
     pending[k] = true;
     clearTimeout(timers[k]);
     timers[k] = setTimeout(function(){ saveNow(pid, g); }, 350);
@@ -513,7 +520,7 @@ body.kitchen .ln .d{flex:1}
     var k = key(pid, g), r = rows[k];
     if(!r) return;
     db.from('orders').upsert(
-      {person_id:pid, day:day, guest_name:g || '', drinks:r.drinks, updated_at:new Date().toISOString()},
+      {person_id:pid, day:day, guest_name:g || '', drinks:r.drinks, placed_at:r.placed_at || null, updated_at:new Date().toISOString()},
       {onConflict:'person_id,day,guest_name'}
     ).then(function(res){
       if(res.error){ myNote('Not saved — check your connection. Retrying…'); setTimeout(function(){ saveNow(pid, g); }, 3000); return; }
@@ -533,11 +540,11 @@ body.kitchen .ln .d{flex:1}
   var fetchT;
   function refreshSoon(){ clearTimeout(fetchT); fetchT = setTimeout(fetchOrders, 150); }
   function fetchOrders(){
-    return db.from('orders').select('person_id,guest_name,drinks').eq('day', day).then(function(res){
+    return db.from('orders').select('person_id,guest_name,drinks,placed_at,updated_at').eq('day', day).then(function(res){
       if(res.error){ setLive(false); return; }
       var next = {};
       res.data.forEach(function(r){
-        next[key(r.person_id, r.guest_name)] = {person_id:r.person_id, guest_name:r.guest_name, drinks:clean(r.drinks)};
+        next[key(r.person_id, r.guest_name)] = {person_id:r.person_id, guest_name:r.guest_name, drinks:clean(r.drinks), placed_at:r.placed_at, updated_at:r.updated_at};
       });
       // keep anything this device is still saving
       Object.keys(pending).forEach(function(k){ if(rows[k]) next[k] = rows[k]; });
@@ -743,6 +750,14 @@ body.kitchen .ln .d{flex:1}
       return '<div class="rd">'+(s.n > 1 ? s.n + ' ' : '')+x.name+' '+pills(s, true, false)+'</div>';
     }).join('');
   }
+  function hm(iso){ return new Date(iso).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+  // "Ordered 9:42 am · edited 10:05 am" (edited only if changed a minute or more after ordering)
+  function when(r){
+    if(!r.placed_at) return '';
+    var t = 'Ordered ' + hm(r.placed_at);
+    if(r.updated_at && new Date(r.updated_at) - new Date(r.placed_at) >= 60000) t += ' \u00b7 edited ' + hm(r.updated_at);
+    return t;
+  }
   function teamTotals(){
     var t = blank();
     Object.keys(rows).forEach(function(k){
@@ -798,7 +813,7 @@ body.kitchen .ln .d{flex:1}
         var av = guest ? '<span class="av sm" aria-hidden="true">+</span>' : avatar(p, 'sm');
         var title = guest ? esc(r.guest_name) + '<em>'+esc(p.name)+'’s guest</em>' : esc(p.name);
         return '<div class="rp'+(guest ? ' guest' : '')+'">' + av +
-          '<div class="t"><div class="rn disp">'+title+'</div>'+drinkLines(r.drinks)+'</div>' +
+          '<div class="t"><div class="rn disp">'+title+'</div>'+(when(r) ? '<div class="tm">'+when(r)+'</div>' : '')+drinkLines(r.drinks)+'</div>' +
           '<div class="rc disp">'+cups(r.drinks)+'</div></div>';
       }).join('') + '</div>';
     }
@@ -840,7 +855,8 @@ body.kitchen .ln .d{flex:1}
   function renderTicket(){
     var t = teamTotals(), total = cups(t);
     var any = renderLines(t);
-    $('tcount').textContent = any ? total + (total === 1 ? ' cup' : ' cups') : '';
+    var last = orderedRows().reduce(function(m, r){ return r.updated_at > m ? r.updated_at : m; }, '');
+    $('tcount').textContent = any ? total + (total === 1 ? ' cup' : ' cups') + (last ? ' \u00b7 last change ' + hm(last) : '') : '';
     $('copy').disabled = !any;
     renderRoster();
   }
@@ -878,7 +894,7 @@ body.kitchen .ln .d{flex:1}
     var who = orderedRows().map(function(r){
       var p = person(r.person_id) || {name:'?'};
       var label = r.guest_name ? r.guest_name + ' (' + p.name + '’s guest)' : p.name;
-      return '- ' + label + ': ' + summary(r.drinks);
+      return '- ' + label + (r.placed_at ? ' (' + hm(r.placed_at) + ')' : '') + ': ' + summary(r.drinks);
     });
     return 'Tea break order\n' + lines.join('\n') + '\nTotal: ' + cups(t) + '\n\nWho’s having what\n' + who.join('\n');
   }

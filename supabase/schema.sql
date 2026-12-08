@@ -34,3 +34,6 @@ create policy "remove orders" on orders for delete to anon using (true);
 
 -- Live updates so everyone sees changes instantly
 alter publication supabase_realtime add table orders;
+
+-- Order time (added later): when the order first got a cup
+alter table orders add column if not exists placed_at timestamptz;
